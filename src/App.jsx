@@ -136,6 +136,10 @@ export default function App() {
           name: o.name,
           copies: o.copies,
           source: objects.length > 1 ? file.name : null,
+          // Where a STEP body sits in its assembly.
+          depth: o.depth || 0,
+          group: o.group || null,
+          kind: o.kind || 'body',
           size: file.size,
           positions: o.positions,
           bounds: boundsOf(o.positions),
@@ -150,8 +154,11 @@ export default function App() {
     for (const f of loaded) if (f.source) split.set(f.upload, [...(split.get(f.upload) || []), f]);
     if (split.size) {
       const describe = (g) => {
-        const total = g.reduce((n, f) => n + f.copies, 0);
-        return `${g[0].source} holds ${total} objects${total > g.length ? ` (${g.length} different)` : ''}`;
+        const bodies = g.filter((f) => f.kind !== 'group');
+        const groups = g.length - bodies.length;
+        const total = bodies.reduce((n, f) => n + f.copies, 0);
+        return `${g[0].source} holds ${total} objects${total > bodies.length ? ` (${bodies.length} different)` : ''}`
+          + (groups ? ` in ${groups} group${groups > 1 ? 's' : ''}` : '');
       };
       setNotice({ text: [...split.values()].map(describe).join(' · ') + ' — each different one is listed once; select one to convert it.' });
     }
@@ -385,7 +392,11 @@ export default function App() {
             {files.length > 0 && (
               <ul className="files">
                 {files.map((f) => (
-                  <li key={f.id} className={`file-row${f.id === selectedId ? ' active' : ''}`}>
+                  <li
+                    key={f.id}
+                    className={`file-row${f.id === selectedId ? ' active' : ''}${f.kind === 'group' ? ' group' : ''}`}
+                    style={f.depth ? { marginLeft: `${Math.min(f.depth, 4) * 14}px` } : undefined}
+                  >
                     <button
                       className="pick"
                       aria-disabled={!!f.error}
@@ -393,7 +404,11 @@ export default function App() {
                       onClick={() => !f.error && setSelectedId(f.id)}
                     >
                       <div className="name">{f.name}</div>
-                      {f.source && <div className="source" title={f.source}>from {f.source}</div>}
+                      {f.source && (
+                        <div className="source" title={f.group ? `${f.group} · ${f.source}` : f.source}>
+                          {f.kind === 'group' ? 'group · ' : ''}{f.group ? `in ${f.group} · ` : ''}from {f.source}
+                        </div>
+                      )}
                       {f.error
                         ? <div className="err">{f.error}</div>
                         : <div className="meta">{f.copies > 1 && `×${f.copies} · `}{f.triangles.toLocaleString('en-US')} tri · {f.bounds.size.map((v) => v.toFixed(1)).join(' × ')} mm</div>}

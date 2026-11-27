@@ -33,10 +33,10 @@ const PLATE_3MF = write('plate.3mf', encode3MF({
   items: [{ objectid: 1 }, { objectid: 2 }, { objectid: 1, transform: '1 0 0 0 1 0 0 0 1 0 30 0' }],
 }));
 // STEP samples that ship with occt-import-js: a part with two round bores,
-// and an assembly of four parts, two of them the same bracket turned around.
+// and an assembly of brackets, bolts, nuts, a rod and a plate.
 const STEP_FILES = new URL('../../node_modules/occt-import-js/test/testfiles/cax-if/', import.meta.url);
 const BORED_STEP = fileURLToPath(new URL('io1-cm-214.stp', STEP_FILES));
-const ASSEMBLY_STEP = fileURLToPath(new URL('as1_pe_203.stp', STEP_FILES));
+const ASSEMBLY_STEP = fileURLToPath(new URL('as1-oc-214.stp', STEP_FILES));
 const CUBE_ASCII = write('cube.stl', new TextEncoder().encode(encodeAsciiSTL(cube(10))).buffer);
 
 // "Convert to SVG" for one file, "Convert 2 files" for a batch, "Converting…" while busy.
@@ -446,14 +446,19 @@ test('reads STEP files and cuts their bores as exact circles', async ({ page }) 
   expect(dl.suggestedFilename()).toMatch(/^io1-cm-214-section-YZ-.*\.svg$/);
 });
 
-test('a STEP assembly lists its parts', async ({ page }) => {
+test('a STEP assembly lists its groups and the bodies inside them', async ({ page }) => {
   await upload(page, ASSEMBLY_STEP);
   const rows = page.locator('.file-row');
-  await expect(rows).toHaveCount(4);
-  await expect(rows.locator('.name')).toHaveText(['PLATE', 'L_BRACKET_ASSEMBLY_ASM', 'L_BRACKET_ASSEMBLY_ASM (2)', 'ROD_ASM']);
-  await expect(rows.nth(0)).toContainText('from as1_pe_203.stp');
+  await expect(rows.locator('.name')).toHaveText(['rod-assembly', 'nut', 'rod', 'l-bracket-assembly', 'bolt', 'l-bracket', 'plate']);
+  await expect(rows.nth(0)).toContainText('group · from as1-oc-214.stp');
+  await expect(rows.nth(4)).toContainText('in l-bracket-assembly · from as1-oc-214.stp');
+  await expect(rows.nth(4)).toContainText('×6 ·');
+  await expect(page.locator('.note')).toContainText('as1-oc-214.stp holds 18 objects (5 different) in 2 groups');
+
+  // A single body converts on its own.
+  await rows.nth(4).locator('.pick').click();
   await convert(page);
-  await expect(page.locator('.result-card .name')).toHaveText('PLATE');
+  await expect(page.locator('.result-card .name')).toHaveText('bolt');
 });
 
 test('open files survive a reload, but not into a new tab', async ({ page, context }) => {

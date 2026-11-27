@@ -62,8 +62,10 @@ browser tests serve the production build from a sub-path precisely to keep it tr
   OpenCascade compiled to WebAssembly. It reads the exact CAD surfaces and tessellates
   them finely (chords turn at most ~6°), so bores and fillets come back out of the arc
   recognition as true circles and arcs. The 7 MB WebAssembly is loaded only when a STEP
-  file is opened, in a worker of its own. An assembly is listed part by part, in the
-  CAD model's coordinates; parts that are the same shape, only moved, are listed once.
+  file is opened, in a worker of its own. An assembly lists every group (sub-assembly)
+  as a whole and, indented below it, every body it is made of, in the CAD model's
+  coordinates. Copies — the same body or group placed again, moved and turned but not
+  mirrored — are listed once with a count.
 - `src/lib/plane.js` — plane normal plus an orthonormal `(u, v)` basis. All 2D output
   lives in that basis.
 - `src/lib/slice.js` — per-triangle plane intersection. Edge points are interpolated in a

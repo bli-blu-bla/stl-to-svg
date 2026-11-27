@@ -218,7 +218,7 @@ export default function Viewer3D({ mesh, basis, offset, mode, resetKey, theme = 
   return (
     <div className="viewer-canvas" ref={hostRef}>
       {failure && <div className="viewer-empty">{failure}</div>}
-      {!failure && !mesh && <div className="viewer-empty">Upload an STL file to see the 3D preview</div>}
+      {!failure && !mesh && <div className="viewer-empty">Upload a model to see the 3D preview</div>}
     </div>
   );
 }

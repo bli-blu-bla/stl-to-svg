@@ -1,6 +1,7 @@
 # STL to SVG Converter
 
-Convert 3D STL files to 2D SVG paths for laser cutting, CNC routing, and fabrication.
+Convert 3D STL, 3MF and STEP files to 2D SVG paths for laser cutting, CNC routing, and
+fabrication.
 
 Everything runs in the browser. There is no backend, no upload, no account — your
 files never leave your machine, which is also why the whole thing costs nothing to
@@ -57,6 +58,12 @@ browser tests serve the production build from a sub-path precisely to keep it tr
   file as untrusted: the triangle count is clamped to what the file can actually hold,
   so a corrupt header claiming four billion triangles cannot drive an allocation, and
   triangles with non-finite coordinates are dropped rather than poisoning the bounds.
+- `src/lib/step.js` — STEP (`.stp`, `.step`) via [occt-import-js](https://github.com/kovacsv/occt-import-js),
+  OpenCascade compiled to WebAssembly. It reads the exact CAD surfaces and tessellates
+  them finely (chords turn at most ~6°), so bores and fillets come back out of the arc
+  recognition as true circles and arcs. The 7 MB WebAssembly is loaded only when a STEP
+  file is opened, in a worker of its own. An assembly is listed part by part, in the
+  CAD model's coordinates; parts that are the same shape, only moved, are listed once.
 - `src/lib/plane.js` — plane normal plus an orthonormal `(u, v)` basis. All 2D output
   lives in that basis.
 - `src/lib/slice.js` — per-triangle plane intersection. Edge points are interpolated in a
@@ -97,6 +104,9 @@ browser tests serve the production build from a sub-path precisely to keep it tr
   before cutting.
 - **Binary STL has no magic number.** A non-STL file of the right length can be read as
   garbage triangles rather than rejected. The 3D preview makes this obvious immediately.
+- **STEP files are tessellated before they are cut.** Measurements on recognised
+  circles and arcs are exact; other curves (splines, a cylinder cut at an angle) are
+  as accurate as the tessellation, well under 0.1 mm for parts of everyday size.
 - **Without WebGL** the 3D preview degrades to a message; conversion and download still
   work.
 

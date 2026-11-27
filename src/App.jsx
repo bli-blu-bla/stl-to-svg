@@ -375,7 +375,7 @@ export default function App() {
             <p className="eyebrow">3D mesh → 2D cut path</p>
             <h1>STL to SVG converter</h1>
           </div>
-          <p>Slice or project an STL or 3MF model onto a plane and get clean SVG outlines for laser cutting, CNC routing and templates.</p>
+          <p>Slice or project an STL, 3MF or STEP model onto a plane and get clean SVG outlines for laser cutting, CNC routing and templates.</p>
         </div>
 
         <div className="workspace">
@@ -467,7 +467,7 @@ export default function App() {
             <div className="panel">
               <h3><span className="swatch" style={{ background: 'var(--accent)' }} />Intersection — a cross-section</h3>
               <ol>
-                <li><strong>Upload your STL or 3MF</strong> by dropping it in or browsing.</li>
+                <li><strong>Upload your STL, 3MF or STEP file</strong> by dropping it in or browsing.</li>
                 <li><strong>Pick Intersection</strong> and a cutting plane: XY, XZ, YZ or a custom angle.</li>
                 <li><strong>Move the offset</strong> until the orange plane sits where you want the cut.</li>
                 <li><strong>Convert</strong> — every edge where the plane meets the geometry becomes a path.</li>
@@ -478,7 +478,7 @@ export default function App() {
             <div className="panel">
               <h3><span className="swatch" style={{ background: 'var(--measure)' }} />Projection — a silhouette</h3>
               <ol>
-                <li><strong>Upload your STL or 3MF.</strong></li>
+                <li><strong>Upload your STL, 3MF or STEP file.</strong></li>
                 <li><strong>Pick Projection</strong> and the plane you look through.</li>
                 <li><strong>Set resolution and stroke width</strong> for your cutter.</li>
                 <li><strong>Convert</strong> — the SVG holds the model’s outline, holes included.</li>

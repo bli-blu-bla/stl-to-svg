@@ -1,12 +1,14 @@
-// One entry point for every supported mesh format. The format is told by the
-// file's content (3MF is a ZIP package), not by its name.
+// One entry point for every supported model format. The format is told by the
+// file's content (3MF is a ZIP package, STEP starts with its ISO keyword), not
+// by its name.
 
 import { parseSTL } from './stl.js';
 import { isZip, parse3MF, parse3MFObjects } from './threemf.js';
+import { isStep, parseSTEPObjects } from './step.js';
 
-export const MODEL_EXTENSIONS = /\.(stl|3mf)$/i;
+export const MODEL_EXTENSIONS = /\.(stl|3mf|stp|step)$/i;
 
-// The whole file as one mesh.
+// The whole file as one mesh (STL and 3MF).
 export async function parseModel(buffer) {
   return isZip(buffer) ? parse3MF(buffer) : parseSTL(buffer);
 }
@@ -15,8 +17,10 @@ export async function parseModel(buffer) {
 // a 3MF yields one per distinct object on its build plate (`copies` counts
 // the identical ones it stands for). 3MF objects are centred in
 // X and Y — a plate position means nothing once an object is worked on alone —
-// while Z is kept, so each still stands where it stood.
+// while Z is kept, so each still stands where it stood. A STEP file yields one
+// object per part of an assembly, in the CAD model's own coordinates.
 export async function parseModelObjects(buffer, fileName) {
+  if (isStep(buffer)) return parseSTEPObjects(buffer, fileName);
   if (!isZip(buffer)) return [{ name: fileName, positions: parseSTL(buffer), copies: 1 }];
 
   const objects = await parse3MFObjects(buffer, { merge: true });

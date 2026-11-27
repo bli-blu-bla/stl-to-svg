@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { box, cube, torus, encodeBinarySTL, encodeAsciiSTL, encode3MF, modelXML } from '../fixtures.mjs';
 
 // Fixtures are written to a temp dir at run time — no binaries in the repo.
@@ -31,6 +32,11 @@ const PLATE_3MF = write('plate.3mf', encode3MF({
   // A second lid, moved: identical, so listed once.
   items: [{ objectid: 1 }, { objectid: 2 }, { objectid: 1, transform: '1 0 0 0 1 0 0 0 1 0 30 0' }],
 }));
+// STEP samples that ship with occt-import-js: a part with two round bores,
+// and an assembly of four parts, two of them the same bracket turned around.
+const STEP_FILES = new URL('../../node_modules/occt-import-js/test/testfiles/cax-if/', import.meta.url);
+const BORED_STEP = fileURLToPath(new URL('io1-cm-214.stp', STEP_FILES));
+const ASSEMBLY_STEP = fileURLToPath(new URL('as1_pe_203.stp', STEP_FILES));
 const CUBE_ASCII = write('cube.stl', new TextEncoder().encode(encodeAsciiSTL(cube(10))).buffer);
 
 // "Convert to SVG" for one file, "Convert 2 files" for a batch, "Converting…" while busy.
@@ -422,6 +428,32 @@ test('a 3MF with several objects lists each different one, centred', async ({ pa
   await page.setInputFiles('input[type=file]', [TORUS, CUBE_ASCII, TALL, STEPPED]);
   await expect(rows).toHaveCount(6);
   await expect(page.locator('.note.error')).toHaveCount(0);
+});
+
+test('reads STEP files and cuts their bores as exact circles', async ({ page }) => {
+  await upload(page, BORED_STEP);
+  const row = page.locator('.file-row').first();
+  await expect(row.locator('.name')).toHaveText('io1-cm-214.stp');
+  await expect(row).toContainText(/[\d,]+ tri · [\d.]+ × [\d.]+ × [\d.]+ mm/);
+  await page.getByRole('button', { name: 'YZ' }).click();
+  await convert(page);
+  await expect(page.locator('.result-card .stats')).toContainText('2 circles');
+  await expect(page.locator('.result-card .dims')).toHaveText('62.00 × 62.00 mm');
+  const [dl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download SVG' }).click(),
+  ]);
+  expect(dl.suggestedFilename()).toMatch(/^io1-cm-214-section-YZ-.*\.svg$/);
+});
+
+test('a STEP assembly lists its parts', async ({ page }) => {
+  await upload(page, ASSEMBLY_STEP);
+  const rows = page.locator('.file-row');
+  await expect(rows).toHaveCount(4);
+  await expect(rows.locator('.name')).toHaveText(['PLATE', 'L_BRACKET_ASSEMBLY_ASM', 'L_BRACKET_ASSEMBLY_ASM (2)', 'ROD_ASM']);
+  await expect(rows.nth(0)).toContainText('from as1_pe_203.stp');
+  await convert(page);
+  await expect(page.locator('.result-card .name')).toHaveText('PLATE');
 });
 
 test('open files survive a reload, but not into a new tab', async ({ page, context }) => {
